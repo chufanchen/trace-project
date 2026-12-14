@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRACE: Test-Time Resampling of Actions with Critic Energy</title>
+<meta name="description" content="TRACE improves a frozen flow policy at test time with sequential Monte Carlo over the denoising path, sampling from a critic-energy-tilted policy without retraining. KDD 2027.">
+<meta property="og:title" content="TRACE: Test-Time Resampling of Actions with Critic Energy">
+<meta property="og:description" content="Test-time policy improvement for flow policies via twisted sequential Monte Carlo. KDD 2027.">
+<meta property="og:type" content="website">
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1d2127;
+    --muted: #5b6470;
+    --rule: #e4e7eb;
+    --panel: #f6f7f9;
+    --accent: #1f6f5c;
+    --accent-fg: #ffffff;
+    --best: #1f6f5c;
+    --ours: #eaf4f1;
+    --code-bg: #f3f4f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171b;
+      --fg: #e6e8eb;
+      --muted: #9aa3ad;
+      --rule: #2b3138;
+      --panel: #1b1f24;
+      --accent: #5cc0a4;
+      --accent-fg: #0c1512;
+      --best: #7fd6bd;
+      --ours: #1b2d28;
+      --code-bg: #1b1f24;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 56px 24px 72px; }
+  header { text-align: center; }
+  .venue {
+    display: inline-block;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 600;
+    font-size: clamp(28px, 4.4vw, 40px);
+    line-height: 1.2;
+    margin: 0 0 22px;
+    text-wrap: balance;
+  }
+  h1 .name { color: var(--accent); }
+  .authors { font-size: 18px; margin: 0 0 4px; }
+  .authors span { white-space: nowrap; margin: 0 .45em; }
+  .affil { color: var(--muted); font-size: 15px; margin: 0; }
+  .affil small { display: block; font-size: 13px; margin-top: 2px; }
+  .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 26px 0 0; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 15px; font-weight: 600;
+    text-decoration: none;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    background: transparent;
+  }
+  .btn.primary { background: var(--accent); color: var(--accent-fg); }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .btn svg { width: 16px; height: 16px; }
+
+  .tldr {
+    margin: 44px 0 0;
+    padding: 18px 22px;
+    background: var(--panel);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+  }
+  .tldr strong { color: var(--accent); }
+
+  section { margin-top: 52px; }
+  h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 26px; font-weight: 600;
+    margin: 0 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  p { margin: 0 0 14px; }
+  .abstract p { text-align: justify; hyphens: auto; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 8px; }
+  .step { background: var(--panel); border-radius: 8px; padding: 18px 18px 14px; }
+  .step .n {
+    display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center;
+    border-radius: 50%; background: var(--accent); color: var(--accent-fg);
+    font-weight: 700; font-size: 14px; margin-bottom: 10px;
+  }
+  .step h3 { font-size: 16px; margin: 0 0 6px; }
+  .step p { font-size: 15px; color: var(--muted); margin: 0; }
+  .math { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-style: italic; white-space: nowrap; }
+
+  figure { margin: 28px 0 0; }
+  figure img {
+    display: block; width: 100%; height: auto;
+    background: #fff; border-radius: 6px; padding: 8px;
+    border: 1px solid var(--rule);
+  }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 10px; }
+  figcaption b { color: var(--fg); }
+
+  .table-wrap { overflow-x: auto; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+  caption { caption-side: bottom; text-align: left; font-size: 14px; color: var(--muted); padding-top: 10px; }
+  th, td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--rule); }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { font-weight: 600; border-bottom: 2px solid var(--fg); }
+  tr.group td { font-style: italic; color: var(--muted); border-bottom: none; padding-top: 14px; }
+  td.best { font-weight: 700; color: var(--best); }
+  tr.ours td { background: var(--ours); font-weight: 600; }
+  tr.ours td.best { color: var(--best); }
+
+  .bib { position: relative; }
+  pre {
+    margin: 0;
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .copy {
+    position: absolute; top: 10px; right: 10px;
+    font: 600 13px/1 inherit;
+    padding: 7px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--rule);
+    background: var(--bg);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); text-align: center; }
+
+  @media (max-width: 720px) {
+    main { padding-top: 36px; }
+    .steps { grid-template-columns: 1fr; }
+    .abstract p { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="venue">KDD 2027 &middot; San Jose, CA</div>
+    <h1><span class="name">TRACE</span>: Test-Time Resampling of Actions with Critic Energy</h1>
+    <p class="authors">
+      <span>Chufan Chen</span>
+      <span>RuZhe Fan</span>
+      <span>Chao Zhang<sup>&#9993;</sup></span>
+      <span>Lei Cheng</span>
+      <span>Hanbin Zhao</span>
+      <span>Hui Qian</span>
+    </p>
+    <p class="affil">Zhejiang University<small>&#9993; Corresponding author</small></p>
+    <nav class="links" aria-label="Paper links">
+      <a class="btn primary" href="static/trace.pdf">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+        Paper (PDF)
+      </a>
+      <a class="btn" href="https://doi.org/10.1145/3862868.3871110">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
+        ACM Digital Library
+      </a>
+      <a class="btn" href="#bibtex">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/></svg>
+        BibTeX
+      </a>
+    </nav>
+  </header>
+
+  <p class="tldr"><strong>TL;DR</strong> &mdash; TRACE improves a frozen flow policy at test time. It runs
+    sequential Monte Carlo along the policy&rsquo;s denoising path, guided and reweighted by a critic, so its
+    samples converge to the KL-regularized optimal policy&nbsp;&mdash; with no policy retraining. On OGBench
+    manipulation it reaches the best average success rate (58.1%), 5.1 points above the strongest
+    test-time baseline.</p>
+
+  <section class="abstract" aria-labelledby="abstract">
+    <h2 id="abstract">Abstract</h2>
+    <p>Offline reinforcement learning increasingly adopts expressive flow and diffusion policies. However,
+      optimizing these policies toward higher-value actions typically requires backpropagating critic gradients
+      through the multi-step denoising chain, which is generally prone to instability, computationally expensive,
+      and non-reusable across changing downstream objectives. While recent test-time methods focus on refining
+      the sampling procedure of the base flow policy with a given critic to bypass this costly retraining, they
+      commonly rely on best-of-<i>N</i> candidate selection with bounded improvements, or heuristic critic
+      guidance that lacks theoretical guarantees.</p>
+    <p>To overcome these limitations, we cast test-time policy improvement as a sampling problem derived from a
+      per-state KL-regularized policy extraction objective, and construct a critic-energy-tilted distribution.
+      As it is intractable to sample from this target distribution directly, we propose <b>TRACE</b>, a
+      sequential Monte Carlo sampler that propagates and resamples particles along a stochastic realization of
+      the base flow&rsquo;s denoising path. Specifically, TRACE improves sampling efficiency through twisted
+      energy-guided proposals while preserving correctness via Feynman&ndash;Kac importance weighting.
+      Theoretically, TRACE&rsquo;s particle approximation converges to the prescribed critic-energy-tilted
+      distribution as the number of particles approaches infinity. On OGBench manipulation tasks, TRACE achieves
+      the highest overall average success rate of 58.1%, outperforming the strongest test-time baseline by 5.1
+      percentage points without any policy fine-tuning.</p>
+  </section>
+
+  <section aria-labelledby="method">
+    <h2 id="method">How TRACE works</h2>
+    <p>The target is the behavior policy tilted by the critic,
+      <span class="math">&pi;<sub>&lambda;</sub>(a|s) &prop; &pi;&#770;(a|s)&thinsp;exp(&lambda;Q(s,a))</span>.
+      TRACE samples it with a population of <i>N</i> particles that move down the frozen flow&rsquo;s denoising
+      chain together:</p>
+    <div class="steps">
+      <div class="step">
+        <div class="n">1</div>
+        <h3>Stochastic proposal</h3>
+        <p>The flow&rsquo;s ODE is replaced by an SDE with the same marginals (churn <span class="math">&epsilon;&gt;0</span>),
+          so particles copied by resampling branch into distinct continuations instead of collapsing.</p>
+      </div>
+      <div class="step">
+        <div class="n">2</div>
+        <h3>Twisted guidance</h3>
+        <p>Each denoising step adds a drift toward actions whose predicted clean endpoint
+          <span class="math">&acirc;<sub>0</sub></span> has high critic value, steering particles to promising regions.</p>
+      </div>
+      <div class="step">
+        <div class="n">3</div>
+        <h3>Reweight &amp; resample</h3>
+        <p>Feynman&ndash;Kac weights correct for the guidance and telescope to the terminal tilt, so the particle
+          approximation converges to <span class="math">&pi;<sub>&lambda;</sub></span> as <span class="math">N&rarr;&infin;</span>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="results">
+    <h2 id="results">Results</h2>
+    <p>Average success rate (%) on OGBench manipulation with 100M-transition datasets, averaged over five tasks
+      per suite and 10 seeds. All test-time methods share one frozen flow policy and IQL critic.</p>
+    <div class="table-wrap">
+      <table>
+        <caption>Best result per column in bold. From Table 1 of the paper.</caption>
+        <thead>
+          <tr><th scope="col">Method</th><th scope="col">Cube Triple</th><th scope="col">Cube Quad.</th><th scope="col">Puzzle 4x4</th><th scope="col">Scene</th><th scope="col">Avg.</th></tr>
+        </thead>
+        <tbody>
+          <tr class="group"><td colspan="6">Training-time methods</td></tr>
+          <tr><td>DAC</td><td>0.8</td><td>0.0</td><td>0.4</td><td>17.0</td><td>4.6</td></tr>
+          <tr><td>QSM+BC</td><td>7.0</td><td>0.2</td><td>0.0</td><td>35.8</td><td>10.8</td></tr>
+          <tr><td>FQL</td><td>31.4</td><td>0.8</td><td>16.6</td><td>74.0</td><td>30.7</td></tr>
+          <tr><td>QAM</td><td>29.8</td><td>3.4</td><td>39.6</td><td>89.6</td><td>40.6</td></tr>
+          <tr><td>EDP</td><td>74.2</td><td class="best">13.8</td><td>38.2</td><td>78.2</td><td>51.1</td></tr>
+          <tr class="group"><td colspan="6">Test-time methods</td></tr>
+          <tr><td>BC</td><td>0.0</td><td>0.0</td><td>0.0</td><td>5.8</td><td>1.5</td></tr>
+          <tr><td>GradStep</td><td>18.4</td><td>0.4</td><td>7.2</td><td>20.8</td><td>11.7</td></tr>
+          <tr><td>CFGRL</td><td>35.0</td><td>2.4</td><td>32.4</td><td class="best">97.0</td><td>41.7</td></tr>
+          <tr><td>BPTT</td><td>60.6</td><td>8.2</td><td>18.0</td><td>68.6</td><td>38.9</td></tr>
+          <tr><td>QFQL</td><td>50.2</td><td>4.0</td><td>34.0</td><td>87.4</td><td>43.9</td></tr>
+          <tr><td>RobustQ</td><td>37.0</td><td>1.6</td><td>44.6</td><td>85.8</td><td>42.3</td></tr>
+          <tr><td>QGF-Jacobian</td><td>62.0</td><td>9.8</td><td>33.2</td><td>88.2</td><td>48.3</td></tr>
+          <tr><td>QGF</td><td>70.2</td><td>6.8</td><td>47.6</td><td>87.2</td><td>53.0</td></tr>
+          <tr class="ours"><td>TRACE (ours)</td><td class="best">77.0</td><td>10.8</td><td class="best">51.0</td><td>93.4</td><td class="best">58.1</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure>
+      <img src="static/particle_scaling.png" width="2079" height="930" loading="lazy"
+        alt="Two line plots of success rate versus number of particles N from 1 to 64 on puzzle-4x4 tasks 1 and 2, comparing Terminal SIR, Best-of-N, Untwisted TRACE and TRACE. TRACE starts high even at N=1 and stays strong on both tasks, while the selection baselines start near zero and, on task 2, collapse back toward zero as N grows.">
+      <figcaption><b>More particles help TRACE, but not selection.</b> On <code>puzzle-4x4</code>, selection
+        baselines collapse as <i>N</i> grows on the harder task, because more candidates amplify critic
+        over-estimation, whereas TRACE scales robustly.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="static/train_compat.png" width="2520" height="1170" loading="lazy"
+        alt="Grouped bar chart of success rate on scene tasks 1, 2, 4, 5 and their average for BC base, BC plus TRACE, EDP base and EDP plus TRACE. Adding TRACE raises the BC base from about 7 to about 92 percent on average and the EDP base from about 73 to about 96 percent.">
+      <figcaption><b>A plug-in for any base policy.</b> Success rate of each base policy alone (hatched) and with
+        TRACE steering (solid) on four <code>scene</code> tasks.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="bibtex">
+    <h2 id="bibtex">BibTeX</h2>
+    <div class="bib">
+      <button class="copy" type="button" aria-label="Copy BibTeX">Copy</button>
+<pre id="bibtex-text">@inproceedings{chen2027trace,
+  title     = {{TRACE}: Test-Time Resampling of Actions with Critic Energy},
+  author    = {Chen, Chufan and Fan, RuZhe and Zhang, Chao and Cheng, Lei and Zhao, Hanbin and Qian, Hui},
+  booktitle = {Proceedings of the 33rd ACM SIGKDD Conference on Knowledge Discovery and Data Mining V.1},
+  series    = {KDD '27},
+  year      = {2027},
+  location  = {San Jose, CA, USA},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3862868.3871110}
+}</pre>
+    </div>
+  </section>
+
+  <footer>
+    &copy; 2027 the authors. The paper is published under a
+    <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> license.
+  </footer>
+</main>
+<script>
+  document.querySelector('.copy').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const text = document.getElementById('bibtex-text').textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = 'Copied';
+    } catch {
+      const r = document.createRange();
+      r.selectNodeContents(document.getElementById('bibtex-text'));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      btn.textContent = 'Press Ctrl/Cmd+C';
+    }
+    setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+  });
+</script>
+</body>
+</html>
