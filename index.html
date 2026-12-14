@@ -196,7 +196,7 @@
   <p class="tldr"><strong>TL;DR</strong> &mdash; TRACE improves a frozen flow policy at test time. It runs
     sequential Monte Carlo along the policy&rsquo;s denoising path, guided and reweighted by a critic, so its
     samples converge to the KL-regularized optimal policy&nbsp;&mdash; with no policy retraining. On OGBench
-    manipulation it reaches the best average success rate (58.1%), 5.1 points above the strongest
+    manipulation it reaches the best average success rate (58.1%), 5.2 points above the strongest
     test-time baseline.</p>
 
   <section class="abstract" aria-labelledby="abstract">
@@ -216,7 +216,7 @@
       energy-guided proposals while preserving correctness via Feynman&ndash;Kac importance weighting.
       Theoretically, TRACE&rsquo;s particle approximation converges to the prescribed critic-energy-tilted
       distribution as the number of particles approaches infinity. On OGBench manipulation tasks, TRACE achieves
-      the highest overall average success rate of 58.1%, outperforming the strongest test-time baseline by 5.1
+      the highest overall average success rate of 58.1%, outperforming the strongest test-time baseline by 5.2
       percentage points without any policy fine-tuning.</p>
   </section>
 
@@ -270,11 +270,11 @@
           <tr><td>GradStep</td><td>18.4</td><td>0.4</td><td>7.2</td><td>20.8</td><td>11.7</td></tr>
           <tr><td>CFGRL</td><td>35.0</td><td>2.4</td><td>32.4</td><td class="best">97.0</td><td>41.7</td></tr>
           <tr><td>BPTT</td><td>60.6</td><td>8.2</td><td>18.0</td><td>68.6</td><td>38.9</td></tr>
-          <tr><td>QFQL</td><td>50.2</td><td>4.0</td><td>34.0</td><td>87.4</td><td>43.9</td></tr>
+          <tr><td>QFQL</td><td>50.2</td><td>4.0</td><td>33.8</td><td>87.0</td><td>43.8</td></tr>
           <tr><td>RobustQ</td><td>37.0</td><td>1.6</td><td>44.6</td><td>85.8</td><td>42.3</td></tr>
-          <tr><td>QGF-Jacobian</td><td>62.0</td><td>9.8</td><td>33.2</td><td>88.2</td><td>48.3</td></tr>
-          <tr><td>QGF</td><td>70.2</td><td>6.8</td><td>47.6</td><td>87.2</td><td>53.0</td></tr>
-          <tr class="ours"><td>TRACE (ours)</td><td class="best">77.0</td><td>10.8</td><td class="best">51.0</td><td>93.4</td><td class="best">58.1</td></tr>
+          <tr><td>QGF-Jacobian</td><td>62.0</td><td>9.8</td><td>33.2</td><td>88.4</td><td>48.4</td></tr>
+          <tr><td>QGF</td><td>70.2</td><td>6.8</td><td>47.6</td><td>87.0</td><td>52.9</td></tr>
+          <tr class="ours"><td>TRACE (ours)</td><td class="best">77.0</td><td>11.0</td><td class="best">51.0</td><td>93.4</td><td class="best">58.1</td></tr>
         </tbody>
       </table>
     </div>
